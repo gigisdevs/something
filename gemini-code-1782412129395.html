@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5c7a5e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WeeklEat">
+<title>WeeklEat - Planificador Nutricional</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sage:#7a9e7e;--sage-light:#a8c4aa;--sage-pale:#ddeedd;--sage-mist:#f0f5f0;
+  --sage-dark:#4e7052;--sage-deep:#2e4d31;
+  --cream:#faf8f4;--cream-dark:#f0ede6;
+  --stone:#8c8880;--stone-light:#c4c1ba;--stone-pale:#eceae5;
+  --text-main:#2a2e2a;--text-mid:#5a6358;--text-soft:#8a9488;
+  --warm:#e8a87c;--warm-pale:#faeee3;--warm-dark:#c47a40;
+  --rose:#d4878a;--rose-pale:#faeaea;
+  --blue:#7090b8;--blue-pale:#e8eff8;--blue-dark:#4a6888;
+  --amber:#c4a84a;--amber-pale:#faf4e0;
+  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:22px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--cream-dark);color:var(--text-main);font-family:'Inter',-apple-system,sans-serif;font-size:15px;overscroll-behavior:none}
+.app{display:flex;flex-direction:column;height:100vh;max-width:480px;margin:0 auto;background:var(--cream);position:relative;overflow:hidden;box-shadow:0 0 30px rgba(0,0,0,0.05)}
+.header{background:white;padding:16px 18px 12px;border-bottom:1px solid var(--stone-pale);flex-shrink:0}
+.logo{font-family:'Fraunces',serif;font-size:24px;font-weight:700;color:var(--sage-dark);letter-spacing:-0.5px}
+.logo em{color:var(--sage-light);font-style:normal}
+.header-sub{font-size:12px;color:var(--text-soft);margin-top:2px}
+
+.content{flex:1;overflow-y:auto;padding:16px 16px 90px;-webkit-overflow-scrolling:touch}
+.tab-bar{position:absolute;bottom:0;left:0;right:0;background:rgba(255,255,255,0.96);border-top:1px solid var(--stone-pale);display:flex;padding:8px 0 max(8px,env(safe-area-inset-bottom));backdrop-filter:blur(10px);z-index:100}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:none;background:transparent;cursor:pointer;color:var(--stone);font-size:10px;font-weight:500;transition:color 0.2s}
+.tab .ico{font-size:20px}
+.tab.active{color:var(--sage-dark);font-weight:600}
+.view{display:none}
+.view.active{display:block;animation:fadeIn 0.25s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+.card{background:white;border-radius:var(--r-lg);border:1px solid var(--stone-pale);padding:16px;margin-bottom:14px;box-shadow:0 2px 6px rgba(0,0,0,0.01)}
+.card-title{font-size:11px;font-weight:700;color:var(--text-soft);margin-bottom:12px;text-transform:uppercase;letter-spacing:0.06em}
+.btn{padding:10px 16px;border-radius:var(--r-md);border:1px solid var(--stone-pale);background:white;color:var(--text-main);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:all 0.15s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{transform:scale(0.98)}
+.btn-primary{background:var(--sage);border-color:var(--sage);color:white;font-weight:600}
+.btn-primary:active{background:var(--sage-dark)}
+.btn-danger{background:var(--rose-pale);border-color:var(--rose);color:var(--rose)}
+.btn-sm{padding:6px 12px;font-size:12px;border-radius:var(--r-sm)}
+.btn-full{width:100%;display:flex}
+
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--text-mid);margin-bottom:5px;font-weight:600}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;font-size:14px;border:1px solid var(--stone-pale);border-radius:var(--r-md);background:var(--sage-mist);color:var(--text-main);font-family:inherit;outline:none;transition:all 0.2s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--sage);background:white;box-shadow:0 0 0 3px var(--sage-pale)}
+.form-row{display:flex;gap:8px}.form-row .field{flex:1}
+
+.badge{font-size:11px;padding:3px 8px;border-radius:8px;font-weight:600}
+.badge-kcal{background:var(--warm-pale);color:var(--warm-dark)}
+.badge-p{background:var(--sage-pale);color:var(--sage-deep)}
+.badge-c{background:var(--blue-pale);color:var(--blue-dark)}
+.badge-f{background:var(--amber-pale);color:#7a5010}
+
+/* HOME DASHBOARD */
+.dash-hero{background:linear-gradient(135deg, var(--sage-deep), var(--sage-dark));color:white;border-radius:var(--r-xl);padding:20px;margin-bottom:16px}
+.dash-greeting{font-size:12px;text-transform:uppercase;letter-spacing:0.05em;opacity:0.8}
+.dash-title{font-family:'Fraunces',serif;font-size:24px;margin-top:4px}
+.dash-quote{font-size:13px;font-style:italic;opacity:0.9;margin-top:10px;line-height:1.4;border-left:2px solid var(--sage-light);padding-left:8px}
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.dash-mini{background:white;border:1px solid var(--stone-pale);border-radius:var(--r-lg);padding:14px}
+.dash-mini-val{font-size:20px;font-weight:700;color:var(--text-main)}
+.dash-mini-lbl{font-size:11px;color:var(--text-soft);margin-top:2px}
+
+/* PLANNER WEEK GRID */
+.week-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:14px}
+.day-pill{background:white;border:1px solid var(--stone-pale);border-radius:var(--r-md);padding:8px 4px;text-align:center;cursor:pointer;transition:all 0.15s}
+.day-pill.active{background:var(--sage);border-color:var(--sage);color:white}
+.day-pill-name{font-size:10px;font-weight:600;text-transform:uppercase;opacity:0.7}
+.day-pill-num{font-size:15px;font-weight:700;margin-top:2px}
+.meal-block{background:var(--cream-dark);border-radius:var(--r-md);padding:12px;margin-bottom:10px;position:relative}
+.meal-block-header{font-size:11px;font-weight:700;color:var(--text-soft);text-transform:uppercase;margin-bottom:6px;display:flex;justify-content:space-between}
+.meal-item{background:white;padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--stone-pale);margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}
+.meal-item-name{font-size:13px;font-weight:500}
+.meal-item-del{color:var(--rose);cursor:pointer;font-weight:bold;padding:0 4px}
+
+/* RECIPES */
+.recipe-box{border:1px solid var(--stone-pale);border-radius:var(--r-md);padding:12px;margin-bottom:10px;background:white;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.recipe-box:active{background:var(--sage-mist)}
+.recipe-info-title{font-size:14px;font-weight:600}
+.recipe-info-macros{font-size:12px;color:var(--text-soft);margin-top:4px}
+
+/* AYUNO INTERMITENTE */
+.fast-circle-wrap{display:flex;justify-content:center;align-items:center;margin:20px 0;position:relative}
+.fast-circle{width:160px;height:160px;border-radius:50%;border:8px solid var(--sage-pale);display:flex;flex-direction:column;justify-content:center;align-items:center;transition:all 0.3s}
+.fast-circle.active{border-color:var(--warm)}
+.fast-time{font-size:26px;font-weight:700}
+.fast-lbl{font-size:11px;color:var(--text-soft);text-transform:uppercase}
+
+/* SHOPPING */
+.shop-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--stone-pale)}
+.shop-left{display:flex;align-items:center;gap:10px}
+.shop-check{width:18px;height:18px;border-radius:4px;border:1.5px solid var(--stone-light);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold}
+.shop-check.checked{background:var(--sage);border-color:var(--sage);color:white}
+.shop-check.checked::after{content:'✓'}
+.shop-text.checked{text-decoration:line-through;color:var(--text-soft)}
+
+/* EXPIRY / DESPENSA */
+.exp-item{display:flex;align-items:center;justify-content:space-between;padding:10px;border-radius:var(--r-md);background:white;border:1px solid var(--stone-pale);margin-bottom:6px}
+.exp-item.urgent{border-left:4px solid var(--warm);background:var(--warm-pale)}
+.exp-item.expired{border-left:4px solid var(--rose);background:var(--rose-pale)}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}
+.modal.show{display:flex}
+.modal-content{background:white;width:100%;max-width:360px;border-radius:var(--r-lg);padding:18px;box-shadow:0 10px 25px rgba(0,0,0,0.1)}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="header">
+    <div class="logo">Weekl<em>Eat</em></div>
+    <div class="header-sub" id="header-date">Tu planificador inteligente</div>
+  </header>
+
+  <main class="content">
+    
+    <div id="view-home" class="view active">
+      <div class="dash-hero">
+        <div class="dash-greeting" id="dash-welcome">¡Hola de nuevo!</div>
+        <div class="dash-title">Nutre tu cuerpo</div>
+        <div class="dash-quote">"Pequeñas elecciones diarias crean grandes transformaciones de salud."</div>
+      </div>
+      
+      <div class="dash-grid">
+        <div class="dash-mini">
+          <div class="dash-mini-val" id="dash-kcal">0 / 2000</div>
+          <div class="dash-mini-lbl">Kcal Hoy</div>
+        </div>
+        <div class="dash-mini">
+          <div class="dash-mini-val" id="dash-water-val">0.0 L</div>
+          <div class="dash-mini-lbl">Agua Registrada</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💧 Hidratación Rápida</div>
+        <p style="font-size:13px; color:var(--text-mid); margin-bottom:10px;">Asegúrate de beber lo suficiente el día de hoy.</p>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-primary btn-sm" onclick="addWater(0.25)">+250ml</button>
+          <button class="btn btn-primary btn-sm" onclick="addWater(0.5)">+500ml</button>
+          <button class="btn btn-danger btn-sm" onclick="resetWater()">Reiniciar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-planner" class="view">
+      <div class="week-strip" id="planner-days">
+        </div>
+      
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 id="selected-day-label" style="font-size:16px;">Lunes</h3>
+          <span class="badge badge-kcal" id="day-total-kcal">0 Kcal</span>
+        </div>
+        <div style="display:flex; gap:10px; margin-bottom:14px; font-size:12px;">
+          <span class="badge badge-p" id="day-p">P: 0g</span>
+          <span class="badge badge-c" id="day-c">C: 0g</span>
+          <span class="badge badge-f" id="day-f">G: 0g</span>
+        </div>
+
+        <div class="meal-block">
+          <div class="meal-block-header"><span>Desayuno</span> <span style="cursor:pointer; color:var(--sage-dark);" onclick="openAddMealModal('Desayuno')">+ Añadir</span></div>
+          <div id="meals-Desayuno"></div>
+        </div>
+        <div class="meal-block">
+          <div class="meal-block-header"><span>Almuerzo</span> <span style="cursor:pointer; color:var(--sage-dark);" onclick="openAddMealModal('Almuerzo')">+ Añadir</span></div>
+          <div id="meals-Almuerzo"></div>
+        </div>
+        <div class="meal-block">
+          <div class="meal-block-header"><span>Cena</span> <span style="cursor:pointer; color:var(--sage-dark);" onclick="openAddMealModal('Cena')">+ Añadir</span></div>
+          <div id="meals-Cena"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-recipes" class="view">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h2 style="font-family:'Fraunces', serif; font-size:20px;">Tus Recetas</h2>
+        <button class="btn btn-primary btn-sm" onclick="openModal('modal-recipe')">+ Crear</button>
+      </div>
+      <div id="recipes-container">
+        </div>
+    </div>
+
+    <div id="view-shopping" class="view">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h2 style="font-family:'Fraunces', serif; font-size:20px;">Lista de Compras</h2>
+        <button class="btn btn-primary btn-sm" onclick="openModal('modal-shop')">+ Item</button>
+      </div>
+      <div class="card" id="shopping-container">
+        </div>
+    </div>
+
+    <div id="view-expiry" class="view">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h2 style="font-family:'Fraunces', serif; font-size:20px;">Control de Despensa</h2>
+        <button class="btn btn-primary btn-sm" onclick="openModal('modal-expiry')">+ Alimento</button>
+      </div>
+      <div id="expiry-container">
+        </div>
+    </div>
+
+    <div id="view-fasting" class="view">
+      <div class="card" style="text-align:center;">
+        <h2 style="font-family:'Fraunces', serif; font-size:20px; margin-bottom:10px;">Ayuno Intermitente</h2>
+        <div class="field">
+          <label>Protocolo</label>
+          <select id="fast-protocol" onchange="changeProtocol()">
+            <option value="16">16:8 (Recomendado)</option>
+            <option value="14">14:10 (Intermedio)</option>
+            <option value="12">12:12 (Iniciación)</option>
+          </select>
+        </div>
+
+        <div class="fast-circle-wrap">
+          <div class="fast-circle" id="fast-circle-ui">
+            <div class="fast-time" id="fast-timer-display">16:00:00</div>
+            <div class="fast-lbl" id="fast-status-lbl">En Ayuno</div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-full" id="btn-fast" onclick="toggleFast()">Iniciar Ayuno</button>
+      </div>
+    </div>
+
+    <div id="view-profile" class="view">
+      <div class="card">
+        <h2 style="font-family:'Fraunces', serif; font-size:20px; margin-bottom:12px;">Tu Perfil Metabólico</h2>
+        <div class="form-row">
+          <div class="field"><label>Peso (kg)</label><input type="number" id="prof-weight" value="70" onchange="calcTDEE()"></div>
+          <div class="field"><label>Altura (cm)</label><input type="number" id="prof-height" value="170" onchange="calcTDEE()"></div>
+        </div>
+        <div class="field"><label>Edad</label><input type="number" id="prof-age" value="30" onchange="calcTDEE()"></div>
+        <div class="field">
+          <label>Objetivo</label>
+          <select id="prof-goal" onchange="calcTDEE()">
+            <option value="mantenimiento">Mantener Peso</option>
+            <option value="definicion">Déficit calórico (Bajar Peso)</option>
+            <option value="volumen">Superávit calórico (Subir Músculo)</option>
+          </select>
+        </div>
+        <div style="background:var(--sage-mist); padding:12px; border-radius:var(--r-md); text-align:center; margin-top:10px;">
+          <div style="font-size:12px; color:var(--text-mid);">Tu objetivo calórico estimado:</div>
+          <div style="font-size:22px; font-weight:700; color:var(--sage-dark);" id="prof-tdee-result">2000 Kcal</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <nav class="tab-bar">
+    <button class="tab active" onclick="switchView('home', this)"><span class="ico">🏠</span><span>Inicio</span></button>
+    <button class="tab" onclick="switchView('planner', this)"><span class="ico">📅</span><span>Plan</span></button>
+    <button class="tab" onclick="switchView('recipes', this)"><span class="ico">🍳</span><span>Recetas</span></button>
+    <button class="tab" onclick="switchView('shopping', this)"><span class="ico">🛒</span><span>Compras</span></button>
+    <button class="tab" onclick="switchView('expiry', this)"><span class="ico">🍎</span><span>Despensa</span></button>
+    <button class="tab" onclick="switchView('fasting', this)"><span class="ico">⏱️</span><span>Ayuno</span></button>
+    <button class="tab" onclick="switchView('profile', this)"><span class="ico">👤</span><span>Perfil</span></button>
+  </nav>
+</div>
+
+<div class="modal" id="modal-shop">
+  <div class="modal-content">
+    <div class="modal-title">Añadir a la Compra</div>
+    <div class="field"><label>Producto</label><input type="text" id="shop-name-in" placeholder="Ej: Huevos"></div>
+    <div class="field"><label>Cantidad</label><input type="text" id="shop-qty-in" placeholder="Ej: 1 docena"></div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-full" onclick="closeModal('modal-shop')">Cancelar</button>
+      <button class="btn btn-primary btn-full" onclick="addShopItem()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal-recipe">
+  <div class="modal-content">
+    <div class="modal-title">Nueva Receta</div>
+    <div class="field"><label>Nombre</label><input type="text" id="rec-name" placeholder="Ej: Ensalada César"></div>
+    <div class="form-row">
+      <div class="field"><label>Kcal</label><input type="number" id="rec-kcal" value="350"></div>
+      <div class="field"><label>Prot (g)</label><input type="number" id="rec-p" value="20"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Carb (g)</label><input type="number" id="rec-c" value="15"></div>
+      <div class="field"><label>Grasas (g)</label><input type="number" id="rec-f" value="10"></div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-full" onclick="closeModal('modal-recipe')">Cancelar</button>
+      <button class="btn btn-primary btn-full" onclick="addRecipe()">Crear</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal-add-meal">
+  <div class="modal-content">
+    <div class="modal-title" id="add-meal-title">Añadir Alimento/Receta</div>
+    <div class="field">
+      <label>Seleccionar de mis Recetas</label>
+      <select id="select-meal-recipe" onchange="syncRecipeToForm()">
+        <option value="">-- Personalizado --</option>
+      </select>
+    </div>
+    <div class="field"><label>Nombre del Plato</label><input type="text" id="meal-name-in"></div>
+    <div class="field"><label>Calorías (Kcal)</label><input type="number" id="meal-kcal-in" value="0"></div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-full" onclick="closeModal('modal-add-meal')">Cancelar</button>
+      <button class="btn btn-primary btn-full" onclick="saveMealToPlan()">Añadir</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal-expiry">
+  <div class="modal-content">
+    <div class="modal-title">Añadir a Despensa</div>
+    <div class="field"><label>Alimento</label><input type="text" id="exp-name-in" placeholder="Ej: Leche"></div>
+    <div class="field"><label>Fecha Caducidad</label><input type="date" id="exp-date-in"></div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="btn btn-full" onclick="closeModal('modal-expiry')">Cancelar</button>
+      <button class="btn btn-primary btn-full" onclick="addExpiryItem()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// --- ESTADO GLOBAL Y PERSISTENCIA (LOCALSTORAGE) ---
+const daysOfWeek = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+let currentDayIdx = 0;
+let currentMealSection = '';
+
+let plannerData = JSON.parse(localStorage.getItem('we_planner')) || {};
+let recipes = JSON.parse(localStorage.getItem('we_recipes')) || [
+  {id:1, name: 'Pollo con Arroz', kcal: 550, p: 40, c: 50, f: 10},
+  {id:2, name: 'Tortilla de Patatas', kcal: 420, p: 15, c: 30, f: 22}
+];
+let shoppingList = JSON.parse(localStorage.getItem('we_shop')) || [
+  {id:1, name: 'Pechuga de Pollo', qty: '1 kg', done: false},
+  {id:2, name: 'Arroz Integral', qty: '500g', done: true}
+];
+let expiryItems = JSON.parse(localStorage.getItem('we_expiry')) || [
+  {id:1, name: 'Yogures', date: new Date(Date.now() + 86400000*2).toISOString().split('T')[0]}, // 2 días
+  {id:2, name: 'Salsa de Tomate', date: new Date(Date.now() - 86400000).toISOString().split('T')[0]} // Caducado ayer
+];
+let waterToday = parseFloat(localStorage.getItem('we_water') || '0');
+let fastingState = JSON.parse(localStorage.getItem('we_fast')) || { active: false, startTime: null, duration: 16 };
+
+// Inicializar elementos de la aplicación
+document.addEventListener('DOMContentLoaded', () => {
+  const options = { weekday: 'long', month: 'long', day: 'numeric' };
+  document.getElementById('header-date').innerText = new Date().toLocaleDateString('es-ES', options);
+  
+  initPlannerDays();
+  renderAll();
+  calcTDEE();
+  setInterval(updateFastTimer, 1000);
+});
+
+function saveState(key, data) {
+  localStorage.setItem(key, JSON.stringify(data));
+}
+
+// --- CAMBIO DE VISTAS ---
+function switchView(viewId, element) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  
+  document.getElementById(`view-${viewId}`).classList.add('active');
+  element.classList.add('active');
+  renderAll();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+// --- HIDRATACIÓN ---
+function addWater(amount) {
+  waterToday += amount;
+  localStorage.setItem('we_water', waterToday);
+  renderAll();
+}
+function resetWater() {
+  waterToday = 0;
+  localStorage.setItem('we_water', 0);
+  renderAll();
+}
+
+// --- PLANIFICADOR ---
+function initPlannerDays() {
+  const container = document.getElementById('planner-days');
+  container.innerHTML = '';
+  daysOfWeek.forEach((day, idx) => {
+    const p = document.createElement('div');
+    p.className = `day-pill ${idx === currentDayIdx ? 'active' : ''}`;
+    p.onclick = () => {
+      currentDayIdx = idx;
+      document.querySelectorAll('.day-pill').forEach((el, i) => el.classList.toggle('active', i === idx));
+      renderPlannerDay();
+    };
+    p.innerHTML = `<div class="day-pill-name">${day.substring(0,3)}</div><div class="day-pill-num">${idx+1}</div>`;
+    container.appendChild(p);
+  });
+}
+
+function renderPlannerDay() {
+  const dayName = daysOfWeek[currentDayIdx];
+  document.getElementById('selected-day-label').innerText = dayName;
+  const dayMeals = plannerData[dayName] || { Desayuno: [], Almuerzo: [], Cena: [] };
+  
+  let totalKcal = 0, totalP = 0, totalC = 0, totalF = 0;
+
+  ['Desayuno', 'Almuerzo', 'Cena'].forEach(section => {
+    const mContainer = document.getElementById(`meals-${section}`);
+    mContainer.innerHTML = '';
+    const list = dayMeals[section] || [];
+    list.forEach((meal, i) => {
+      totalKcal += meal.kcal;
+      totalP += meal.p || 0;
+      totalC += meal.c || 0;
+      totalF += meal.f || 0;
+
+      const div = document.createElement('div');
+      div.className = 'meal-item';
+      div.innerHTML = `<span class="meal-item-name">${meal.name} <small style="color:var(--text-soft)">(${meal.kcal} Kcal)</small></span>
+                       <span class="meal-item-del" onclick="deleteMeal('${section}', ${i})">×</span>`;
+      mContainer.appendChild(div);
+    });
+  });
+
+  document.getElementById('day-total-kcal').innerText = `${totalKcal} Kcal`;
+  document.getElementById('day-p').innerText = `P: ${totalP}g`;
+  document.getElementById('day-c').innerText = `C: ${totalC}g`;
+  document.getElementById('day-f').innerText = `G: ${totalF}g`;
+  
+  if(currentDayIdx === new Date().getDay() - 1 || (new Date().getDay() === 0 && currentDayIdx === 6)) {
+     document.getElementById('dash-kcal').innerText = `${totalKcal} / ${document.getElementById('prof-tdee-result').innerText.split(' ')[0]}`;
+  }
+}
+
+function openAddMealModal(section) {
+  currentMealSection = section;
+  document.getElementById('add-meal-title').innerText = `Añadir a ${section}`;
+  
+  const select = document.getElementById('select-meal-recipe');
+  select.innerHTML = '<option value="">-- Personalizado --</option>';
+  recipes.forEach(r => {
+    select.innerHTML += `<option value="${r.id}">${r.name}</option>`;
+  });
+  
+  document.getElementById('meal-name-in').value = '';
+  document.getElementById('meal-kcal-in').value = 0;
+  openModal('modal-add-meal');
+}
+
+function syncRecipeToForm() {
+  const id = document.getElementById('select-meal-recipe').value;
+  if(!id) return;
+  const rec = recipes.find(r => r.id == id);
+  if(rec) {
+    document.getElementById('meal-name-in').value = rec.name;
+    document.getElementById('meal-kcal-in').value = rec.kcal;
+  }
+}
+
+function saveMealToPlan() {
+  const name = document.getElementById('meal-name-in').value.trim();
+  const kcal = parseInt(document.getElementById('meal-kcal-in').value) || 0;
+  if(!name) return;
+
+  const dayName = daysOfWeek[currentDayIdx];
+  if(!plannerData[dayName]) plannerData[dayName] = { Desayuno: [], Almuerzo: [], Cena: [] };
+  
+  const recipeId = document.getElementById('select-meal-recipe').value;
+  let mealObj = { name, kcal, p:0, c:0, f:0 };
+  if(recipeId) {
+    const r = recipes.find(rec => rec.id == recipeId);
+    if(r) mealObj = { name: r.name, kcal: r.kcal, p: r.p, c: r.c, f: r.f };
+  }
+
+  plannerData[dayName][currentMealSection].push(mealObj);
+  saveState('we_planner', plannerData);
+  closeModal('modal-add-meal');
+  renderPlannerDay();
+}
+
+function deleteMeal(section, index) {
+  const dayName = daysOfWeek[currentDayIdx];
+  plannerData[dayName][section].splice(index, 1);
+  saveState('we_planner', plannerData);
+  renderPlannerDay();
+}
+
+// --- RECETAS ---
+function renderRecipes() {
+  const container = document.getElementById('recipes-container');
+  container.innerHTML = recipes.length === 0 ? '<div class="empty-state">No tienes recetas guardadas.</div>' : '';
+  recipes.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'recipe-box';
+    div.innerHTML = `<div>
+                      <div class="recipe-info-title">${r.name}</div>
+                      <div class="recipe-info-macros">${r.kcal} Kcal | P:${r.p}g | C:${r.c}g | G:${r.f}g</div>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="deleteRecipe(${r.id}, event)">Eliminar</button>`;
+    container.appendChild(div);
+  });
+}
+
+function addRecipe() {
+  const name = document.getElementById('rec-name').value.trim();
+  const kcal = parseInt(document.getElementById('rec-kcal').value) || 0;
+  const p = parseInt(document.getElementById('rec-p').value) || 0;
+  const c = parseInt(document.getElementById('rec-c').value) || 0;
+  const f = parseInt(document.getElementById('rec-f').value) || 0;
+  if(!name) return;
+
+  recipes.push({ id: Date.now(), name, kcal, p, c, f });
+  saveState('we_recipes', recipes);
+  closeModal('modal-recipe');
+  renderRecipes();
+}
+
+function deleteRecipe(id, e) {
+  e.stopPropagation();
+  recipes = recipes.filter(r => r.id !== id);
+  saveState('we_recipes', recipes);
+  renderRecipes();
+}
+
+// --- COMPRAS ---
+function renderShopping() {
+  const container = document.getElementById('shopping-container');
+  container.innerHTML = shoppingList.length === 0 ? '<div class="empty-state">Lista vacía. ¡Buen trabajo!</div>' : '';
+  shoppingList.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'shop-row';
+    div.innerHTML = `<div class="shop-left">
+                      <div class="shop-check ${item.done ? 'checked' : ''}" onclick="toggleShopItem(${item.id})"></div>
+                      <span class="shop-text ${item.done ? 'checked' : ''}">${item.name} <small style="color:var(--text-soft)">(${item.qty})</small></span>
+                    </div>
+                    <span style="color:var(--rose); cursor:pointer; font-size:18px;" onclick="deleteShopItem(${item.id})">×</span>`;
+    container.appendChild(div);
+  });
+}
+
+function addShopItem() {
+  const name = document.getElementById('shop-name-in').value.trim();
+  const qty = document.getElementById('shop-qty-in').value.trim() || '1 ud';
+  if(!name) return;
+  shoppingList.push({ id: Date.now(), name, qty, done: false });
+  saveState('we_shop', shoppingList);
+  closeModal('modal-shop');
+  renderShopping();
+}
+
+function toggleShopItem(id) {
+  const item = shoppingList.find(i => i.id === id);
+  if(item) item.done = !item.done;
+  saveState('we_shop', shoppingList);
+  renderShopping();
+}
+
+function deleteShopItem(id) {
+  shoppingList = shoppingList.filter(i => i.id !== id);
+  saveState('we_shop', shoppingList);
+  renderShopping();
+}
+
+// --- CADUCIDADES / DESPENSA ---
+function renderExpiry() {
+  const container = document.getElementById('expiry-container');
+  container.innerHTML = expiryItems.length === 0 ? '<div class="empty-state">No hay alimentos registrados en despensa.</div>' : '';
+  
+  const hoy = new Date();
+  expiryItems.forEach(item => {
+    const itemDate = new Date(item.date);
+    const diffTime = itemDate - hoy;
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    let estadoClass = '';
+    let lblText = `Vence en ${diffDays} días`;
+    if(diffDays < 0) { estadoClass = 'expired'; lblText = 'Caducado'; }
+    else if(diffDays <= 3) { estadoClass = 'urgent'; lblText = `¡Urgente! ${diffDays}d`; }
+
+    const div = document.createElement('div');
+    div.className = `exp-item ${estadoClass}`;
+    div.innerHTML = `<div>
+                      <div style="font-weight:600;">${item.name}</div>
+                      <div style="font-size:11px; color:var(--text-mid);">${lblText} (${item.date})</div>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="deleteExpiry(${item.id})">Remover</button>`;
+    container.appendChild(div);
+  });
+}
+
+function addExpiryItem() {
+  const name = document.getElementById('exp-name-in').value.trim();
+  const date = document.getElementById('exp-date-in').value;
+  if(!name || !date) return;
+  expiryItems.push({ id: Date.now(), name, date });
+  saveState('we_expiry', expiryItems);
+  closeModal('modal-expiry');
+  renderExpiry();
+}
+
+function deleteExpiry(id) {
+  expiryItems = expiryItems.filter(i => i.id !== id);
+  saveState('we_expiry', expiryItems);
+  renderExpiry();
+}
+
+// --- AYUNO ---
+function changeProtocol() {
+  fastingState.duration = parseInt(document.getElementById('fast-protocol').value);
+  if(!fastingState.active) {
+    document.getElementById('fast-timer-display').innerText = `${fastingState.duration}:00:00`;
+  }
+  localStorage.setItem('we_fast', JSON.stringify(fastingState));
+}
+
+function toggleFast() {
+  if(!fastingState.active) {
+    fastingState.active = true;
+    fastingState.startTime = Date.now();
+    document.getElementById('btn-fast').innerText = 'Terminar Ayuno';
+    document.getElementById('btn-fast').className = 'btn btn-danger btn-full';
+    document.getElementById('fast-circle-ui').classList.add('active');
+  } else {
+    fastingState.active = false;
+    fastingState.startTime = null;
+    document.getElementById('btn-fast').innerText = 'Iniciar Ayuno';
+    document.getElementById('btn-fast').className = 'btn btn-primary btn-full';
+    document.getElementById('fast-circle-ui').classList.remove('active');
+    document.getElementById('fast-status-lbl').innerText = 'Ventana Completada';
+  }
+  localStorage.setItem('we_fast', JSON.stringify(fastingState));
+}
+
+function updateFastTimer() {
+  if(!fastingState.active) return;
+  
+  const elapsedMs = Date.now() - fastingState.startTime;
+  const targetMs = fastingState.duration * 60 * 60 * 1000;
+  const diff = targetMs - elapsedMs;
+
+  if (diff <= 0) {
+    document.getElementById('fast-timer-display').innerText = '00:00:00';
+    document.getElementById('fast-status-lbl').innerText = '¡Listo para comer!';
+    return;
+  }
+
+  const hrs = Math.floor(diff / (1000 * 60 * 60));
+  const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+  document.getElementById('fast-timer-display').innerText = 
+    `${hrs.toString().padStart(2,'0')}:${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+}
+
+// --- PERFIL METABÓLICO ---
+function calcTDEE() {
+  const w = parseFloat(document.getElementById('prof-weight').value) || 70;
+  const h = parseFloat(document.getElementById('prof-height').value) || 170;
+  const a = parseInt(document.getElementById('prof-age').value) || 30;
+  const g = document.getElementById('prof-goal').value;
+
+  // Fórmula simplificada Harris-Benedict promedio aproximada
+  let bmr = (10 * w) + (6.25 * h) - (5 * a) + 5; 
+  let tdee = Math.round(bmr * 1.375); // Actividad ligera estándar
+
+  if(g === 'definicion') tdee -= 400;
+  if(g === 'volumen') tdee += 350;
+
+  document.getElementById('prof-tdee-result').innerText = `${tdee} Kcal`;
+  renderPlannerDay();
+}
+
+// --- RENDER COMPONENTES PRINCIPALES ---
+function renderAll() {
+  document.getElementById('dash-water-val').innerText = `${waterToday.toFixed(2)} L`;
+  renderPlannerDay();
+  renderRecipes();
+  renderShopping();
+  renderExpiry();
+  
+  // Sincronizar UI de Ayuno al recargar/cambiar pestaña
+  document.getElementById('fast-protocol').value = fastingState.duration;
+  if(fastingState.active) {
+    document.getElementById('btn-fast').innerText = 'Terminar Ayuno';
+    document.getElementById('btn-fast').className = 'btn btn-danger btn-full';
+    document.getElementById('fast-circle-ui').classList.add('active');
+  }
+}
+</script>
+</body>
+</html>
